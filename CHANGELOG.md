@@ -4,6 +4,12 @@ All notable changes to noyalib.com.
 
 ## [Unreleased]
 
+### Dependencies
+
+- Browser-check tooling for `make gates`: axe-core 4.14.0 -> 4.14.1
+  (#66) and puppeteer-core 25.16.0 -> 25.18.1 (#65). Not shipped with
+  the site.
+
 ## [0.0.63] - 2026-11-20
 
 ### Changed
