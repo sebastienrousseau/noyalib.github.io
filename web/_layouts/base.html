@@ -14,7 +14,8 @@
          WASM compilation only; it does not re-enable eval() for JavaScript,
          which is why it exists as a separate keyword. Without it the engine
          fails to load with a CompileError and the playground silently becomes
-         a static shell. There is no form endpoint: the site posts nothing. -->
+         a static shell. There is no form endpoint: the site posts nothing.
+         Images come from cloudcdn.pro, the one image host for every site. -->
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self';
@@ -22,7 +23,7 @@
                object-src 'none';
                script-src 'self' 'wasm-unsafe-eval';
                style-src 'self';
-               img-src 'self' data:;
+               img-src 'self' data: https://cloudcdn.pro;
                font-src 'self';
                connect-src 'self';
                manifest-src 'self';
@@ -50,8 +51,8 @@
     <link rel="alternate" type="application/atom+xml" title="{{name}} — Atom" href="{{site_path}}atom.xml" />
     <link rel="alternate" type="application/feed+json" title="{{name}} — JSON Feed" href="{{site_path}}feed.json" />
     <link rel="manifest" href="{{site_path}}manifest.json" />
-    <link rel="icon" href="{{site_path}}favicon.ico" sizes="any" />
-    <link rel="apple-touch-icon" href="{{site_path}}apple-touch-icon.png" />
+    <link rel="icon" href="https://cloudcdn.pro/noyalib/v1/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="https://cloudcdn.pro/noyalib/v1/icons/180x180.png" />
 
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />

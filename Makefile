@@ -44,8 +44,8 @@ web:
 	@python3 scripts/minify-css.py $(WEB_OUT)/playground.css web/_layouts/playground.css
 	@# The layout scripts (theme-init, main, terminal, playground) are copied,
 	@# minified and fingerprinted by ssg itself, with an integrity attribute
-	@# on every reference; only the two static assets are copied here.
-	@for a in logo.svg favicon.ico; do cp -f "web/_layouts/$$a" "$(WEB_OUT)/$$a"; done
+	@# on every reference; only the logo, a static asset, is copied here.
+	@cp -f web/_layouts/logo.svg $(WEB_OUT)/logo.svg
 	@if command -v node >/dev/null 2>&1; then \
 	  for a in $(WEB_OUT)/*.js; do node --check "$$a" >/dev/null 2>&1 || { echo "web: $$a does not parse"; exit 1; }; done; \
 	fi
@@ -59,8 +59,9 @@ web:
 	@python3 scripts/faq-schema.py $(WEB_OUT)/faq/index.html
 	@python3 scripts/article-schema.py $(WEB_OUT)
 	@python3 scripts/gen-news-sitemap.py web/content/news $(WEB_OUT)/news-sitemap.xml
-	@# Brand assets and banner photography, served from this origin.
-	@mkdir -p $(WEB_OUT)/images/banners && cp -f web/_layouts/images/social-card.png web/_layouts/images/mark-96.webp web/_layouts/images/mark-192.png web/_layouts/images/mark-512.png web/_layouts/images/wordmark.svg $(WEB_OUT)/images/ && cp -f web/_layouts/images/banners/*.webp $(WEB_OUT)/images/banners/ && cp -f web/_layouts/apple-touch-icon.png $(WEB_OUT)/
+	@# Brand assets and banner photography not yet on cloudcdn.pro, served
+	@# from this origin until they are (the favicon and touch icon are).
+	@mkdir -p $(WEB_OUT)/images/banners && cp -f web/_layouts/images/social-card.png web/_layouts/images/mark-96.webp web/_layouts/images/mark-512.png $(WEB_OUT)/images/ && cp -f web/_layouts/images/banners/*.webp $(WEB_OUT)/images/banners/
 	@# ssg fingerprints its syntax-highlighting stylesheet but emits the page
 	@# referencing the bare name, so /highlight.css was a 404 on every page
 	@# of the previous site.
