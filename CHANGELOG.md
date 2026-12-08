@@ -4,7 +4,29 @@ All notable changes to noyalib.com.
 
 ## [Unreleased]
 
+### Changed
+
+- Hosted on Cloudflare Workers static assets (`wrangler.jsonc`,
+  `deploy-cloudflare.yml`): a preview Worker on workers.dev for feat/**
+  pushes and `noyalib` on noyalib.com from main. /404 answers 404, not
+  a soft 200, and ssg's `_headers` file is no longer published (the
+  zone sets the response headers).
+- GitHub Pages retired: pages.yml becomes quality-gate.yml (build and
+  every gate on pull requests, no deploy), and the CNAME file and the
+  .nojekyll marker are gone.
+- Built with ssg 0.0.77, pinned in `mise.toml` and installed in CI from
+  the release archive checked against its SHA-256.
+- The favicon and touch icon load from cloudcdn.pro.
+- `/security.txt` and `/.well-known/security.txt` carry RFC 9116 fields
+  (ssg wrote an empty file).
+- `make theme-sync` and a CI job tie `web/_layouts/` to the noyalib
+  theme in ssg-themes.github.io.
+- `docs/WEBSITE-RUNBOOK.md` records the WEBSITE-STANDARD checks.
+
 ### Dependencies
+
+- puppeteer-core 25.18.1 -> 25.19.0 (#73); CodeQL 4.39.5 (#70); the
+  shared noyalib workflows at the v0.0.65 release (#69, #71, #72).
 
 - Browser-check tooling for `make gates`: axe-core 4.14.0 -> 4.14.1
   (#66) and puppeteer-core 25.16.0 -> 25.18.1 (#65). Not shipped with
