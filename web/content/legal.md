@@ -35,14 +35,17 @@ say how decisions are made and who makes them.
 
 ## Privacy
 
-This website is static files served by GitHub Pages. It sets no cookies, runs
-no analytics and loads nothing from a third-party host. There is no contact
-form and no newsletter list, so no address is ever collected.
+This website is static files served by Cloudflare. It sets no cookies and
+runs no analytics. The only other host it loads from is cloudcdn.pro, the
+maintainer's own image host, for the icons. There is no contact form and no
+newsletter list, so no address is ever collected.
 
 The playground runs the parser inside your browser tab. Nothing you paste is
 sent anywhere, and there is no noyalib-operated service that could receive it.
 
-GitHub, which hosts the site and the source, has its own
+Cloudflare, which serves the site, has its own
+[privacy policy](https://www.cloudflare.com/privacypolicy/). GitHub, which
+hosts the source, has its own
 [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Trade marks

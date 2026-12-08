@@ -72,12 +72,11 @@ web:
 	@find $(WEB_OUT) -name '*.html' -exec sed -i.bak 's/NOYALIB_RELEASE/v$(VERSION)/g' {} + 2>/dev/null || \
 	 find $(WEB_OUT) -name '*.html' -exec sed -i '' 's/NOYALIB_RELEASE/v$(VERSION)/g' {} +
 	@find $(WEB_OUT) -name '*.html.bak' -delete 2>/dev/null || true
-	@printf 'noyalib.com\n' > $(WEB_OUT)/CNAME
-	@# Without this GitHub Pages runs its Jekyll filter over the artefact and
-	@# drops anything beginning with a dot or an underscore.
-	@touch $(WEB_OUT)/.nojekyll
-	@# Pages will not serve a dot directory even with .nojekyll present, so
-	@# the agent manifests are published at the root as well.
+	@# The site is served by Workers static assets, not GitHub Pages: no
+	@# CNAME (ssg writes an empty one) and no .nojekyll.
+	@rm -f $(WEB_OUT)/CNAME $(WEB_OUT)/.nojekyll
+	@# The agent manifests are published at the root as well as under
+	@# .well-known/, for clients that look there.
 	@# The generator's manifest names itself with an HTTP transport nothing
 	@# serves; replace it with the server that exists, at both paths.
 	@python3 scripts/mcp-manifest.py $(WEB_OUT) $(VERSION)

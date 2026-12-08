@@ -1,8 +1,8 @@
 # noyalib.com — Shokunin SSG configuration.
 #
 # Paths are relative to the directory ssg is invoked from, which is the
-# repository root (see `make web`). The output directory is the artefact
-# GitHub Pages publishes; the WebAssembly bundle and the theme assets are
+# repository root (see `make web`). The output directory is what the
+# Cloudflare Worker serves (wrangler.jsonc); the WebAssembly bundle and the theme assets are
 # copied in after the content build, because ssg does not copy its
 # template-directory assets into the output.
 
@@ -26,9 +26,9 @@ ai_plugin = true
 [agents.mcp]
 enabled = true
 
-# Security headers for platforms that read `_headers`. GitHub Pages ignores
-# the file; it is kept for frame-ancestors, which a <meta> CSP cannot
-# express, and so that moving behind Cloudflare or Netlify later does not
-# mean rediscovering this.
+# Security headers for platforms that read `_headers`. `make web` drops
+# the file: the Cloudflare zone is the one place that sets response
+# headers (frame-ancestors included), and the file's CSP contradicts the
+# page's own (WEBSITE-STANDARD.md section 2).
 [edge_headers]
 targets = ["netlify", "cloudflare"]

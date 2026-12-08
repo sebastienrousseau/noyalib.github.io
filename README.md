@@ -4,8 +4,8 @@
 
 The website for [noyalib](https://github.com/sebastienrousseau/noyalib), the
 YAML 1.2 library for Rust, and its five companion crates. Built with
-[ssg](https://crates.io/crates/ssg), published to GitHub Pages at
-<https://noyalib.com>.
+[ssg](https://crates.io/crates/ssg), served from Cloudflare Workers static
+assets at <https://noyalib.com>.
 
 ## Build
 
@@ -63,7 +63,9 @@ VERSION               the noyalib release the site names
 
 When the crates release, bump `VERSION`, re-vendor `web/wasm/` from the
 matching npm package (see `web/wasm/README.md`), add a release note under
-`web/content/news/`, and merge. The deploy runs every gate before publishing.
+`web/content/news/`, and merge. Every gate runs on the pull request; the
+merge deploys the `noyalib` Worker (`deploy-cloudflare.yml`), and feat/**
+pushes deploy a preview to noyalib-preview.team-rousseau-account.workers.dev.
 
 ## Licence
 

@@ -1,4 +1,4 @@
-# Build output: GitHub Pages publishes the artefact the workflow builds.
+# Build output: the Cloudflare Worker serves what the deploy workflow builds.
 web/public/
 node_modules/
 .DS_Store

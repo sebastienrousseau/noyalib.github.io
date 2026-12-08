@@ -7,7 +7,7 @@
 # - push to a feat/** branch (or a manual run off main): deploy a
 #   preview to workers.dev only.
 # - push to main: deploy production, serving noyalib.com.
-# The gates (make gates) run in pages.yml on every pull request, so the
+# The gates (make gates) run in quality-gate.yml on every pull request, so the
 # tree deployed from main is the one that passed them.
 name: Deploy Cloudflare
 

@@ -1,12 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# Builds noyalib.com and publishes it. Every gate in `make gates` runs before
-# the artefact is uploaded, so a page outside the readability band, a broken
-# link, a missing sitemap entry or a WCAG 2.2 AA failure stops the deploy.
-# Pull requests run the same build and gates without deploying.
+# Builds noyalib.com and runs every gate in `make gates` against it, so a
+# page outside the readability band, a broken link, a missing sitemap
+# entry or a WCAG 2.2 AA failure fails the pull request before it can
+# reach main. The site is deployed by deploy-cloudflare.yml (Workers
+# static assets); this workflow publishes nothing.
 
-name: Website
+name: Quality gate
 
 on:
   push:
@@ -18,8 +19,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: quality-gate-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -57,7 +58,7 @@ jobs:
             -A 'noyalib.com CI (https://github.com/sebastienrousseau/noyalib.github.io)' \
             https://crates.io/api/v1/crates/ssg | jq -r '.crate.max_stable_version') || exit 0
           if [ -n "$latest" ] && [ "$latest" != "$SSG_VERSION" ]; then
-            echo "::warning::ssg ${latest} is on crates.io; pages.yml builds with ${SSG_VERSION}. Bump SSG_VERSION."
+            echo "::warning::ssg ${latest} is on crates.io; quality-gate.yml and deploy-cloudflare.yml build with ${SSG_VERSION}. Bump SSG_VERSION in both and in mise.toml."
           fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -65,7 +66,7 @@ jobs:
       # Exact versions from the committed package-lock.json, with npm
       # lifecycle scripts off. It was `npm install --no-save
       # puppeteer-core@23 axe-core@4`: unpinned, unlocked, scripts on, in
-      # the job that builds the deployed artefact.
+      # the job that gates the deployed tree.
       - name: Install the browser test tooling
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build the site
@@ -74,23 +75,8 @@ jobs:
         run: make gates
       - name: Verify the agent discovery files are present
         run: |
-          for f in .nojekyll .well-known/mcp.json .well-known/ai-plugin.json mcp.json ai-plugin.json agents.txt 404.html CNAME wasm/noyalib_wasm_bg.wasm; do
+          for f in .well-known/mcp.json .well-known/ai-plugin.json .well-known/security.txt mcp.json ai-plugin.json agents.txt 404.html wasm/noyalib_wasm_bg.wasm; do
             if [ -e "web/public/$f" ]; then echo "ok      $f"; else echo "::error::missing $f"; exit 1; fi
-          done
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-        if: github.event_name != 'pull_request'
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: github.event_name != 'pull_request'
-        with:
-          path: web/public
-          # v4+ drops dot-paths by default; the agent discovery manifests
-          # live under .well-known/ and .nojekyll must ship too.
-          include-hidden-files: true
-      - name: Verify the artifact carries the discovery files
-        if: github.event_name != 'pull_request'
-        run: |
-          for f in ./.nojekyll ./.well-known/mcp.json ./.well-known/ai-plugin.json ./mcp.json ./agents.txt; do
-            if tar -tf "$RUNNER_TEMP/artifact.tar" | grep -qxF "$f"; then echo "ok      $f"; else echo "::error::artifact is missing $f"; exit 1; fi
           done
 
   # The layouts come from the noyalib theme in ssg-themes.github.io.
@@ -139,18 +125,3 @@ jobs:
             echo "::error::web/_layouts/ differs from themes/noyalib at ${THEME_SHA}. Change the theme in ssg-themes.github.io, run make theme-sync, and bump THEME_SHA."
             exit 1
           fi
-
-  deploy:
-    name: Deploy
-    if: github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
