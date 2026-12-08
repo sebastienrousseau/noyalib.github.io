@@ -83,33 +83,20 @@ jobs:
   # Check the theme out at a pinned commit and fail when the committed
   # web/_layouts/ differ from it, so a layout change made here without
   # the theme change (or the reverse) is caught in review. Bump THEME_SHA
-  # in the same pull request that runs make theme-sync. Until the theme
-  # is published THEME_SHA is "PENDING-syntax" and the job only warns.
+  # in the same pull request that runs make theme-sync.
   layouts-theme:
     name: Layouts match the theme
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      THEME_SHA: "PENDING-syntax"
+      THEME_SHA: "1d1ee165856e380a75e92c03bd0d2a9c06ade868"
     steps:
-      - name: Theme pin
-        id: pin
-        run: |
-          if [ "${THEME_SHA#PENDING-}" != "$THEME_SHA" ]; then
-            echo "::warning::themes/syntax is not yet published in ssg-themes.github.io; THEME_SHA is pending."
-            echo "pinned=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "pinned=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Checkout Code
-        if: steps.pin.outputs.pinned == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Check out the theme at its pinned commit
-        if: steps.pin.outputs.pinned == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: sebastienrousseau/ssg-themes.github.io
@@ -118,7 +105,6 @@ jobs:
           persist-credentials: false
 
       - name: Diff web/_layouts/ against the theme
-        if: steps.pin.outputs.pinned == 'true'
         run: |
           make theme-sync THEME_DIR=.theme/themes/syntax
           if ! git diff --exit-code -- web/_layouts || [ -n "$(git status --porcelain -- web/_layouts)" ]; then
