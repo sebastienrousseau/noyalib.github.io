@@ -88,6 +88,12 @@ web:
 	@python3 scripts/noindex.py $(WEB_OUT)
 	@python3 scripts/redirects.py $(WEB_OUT)
 	@python3 scripts/notfound.py $(WEB_OUT)
+	@# RFC 9116: the same file at both paths (ssg writes an empty one).
+	@mkdir -p $(WEB_OUT)/.well-known && cp -f web/security.txt $(WEB_OUT)/security.txt && cp -f web/security.txt $(WEB_OUT)/.well-known/security.txt
+	@# The Cloudflare zone is the only place that sets response headers
+	@# (WEBSITE-STANDARD.md 2); Workers static assets would apply ssg's
+	@# _headers file, whose CSP contradicts the page's own, so it is dropped.
+	@rm -f $(WEB_OUT)/_headers $(WEB_OUT)/_redirects
 	@printf 'site: %s page(s), %s\n' "$$(find $(WEB_OUT) -name '*.html' | wc -l | xargs)" "$$(du -sh $(WEB_OUT) | cut -f1)"
 
 gates: readability seo sitemap-check links suite wasm-provenance a11y-axe reflow focus-order terminal-swap web-console

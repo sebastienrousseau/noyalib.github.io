@@ -5,3 +5,6 @@ node_modules/
 
 # Downloaded by `make suite`: the yaml-test-suite at the release VERSION names.
 .suite/
+
+# Wrangler state (local dev and deploys).
+.wrangler/
