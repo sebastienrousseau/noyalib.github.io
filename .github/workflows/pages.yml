@@ -93,6 +93,53 @@ jobs:
             if tar -tf "$RUNNER_TEMP/artifact.tar" | grep -qxF "$f"; then echo "ok      $f"; else echo "::error::artifact is missing $f"; exit 1; fi
           done
 
+  # The layouts come from the noyalib theme in ssg-themes.github.io.
+  # Check the theme out at a pinned commit and fail when the committed
+  # web/_layouts/ differ from it, so a layout change made here without
+  # the theme change (or the reverse) is caught in review. Bump THEME_SHA
+  # in the same pull request that runs make theme-sync. Until the theme
+  # is published THEME_SHA is "pending" and the job only warns.
+  layouts-theme:
+    name: Layouts match the theme
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      THEME_SHA: "pending"
+    steps:
+      - name: Theme pin
+        id: pin
+        run: |
+          if [ "$THEME_SHA" = "pending" ]; then
+            echo "::warning::themes/noyalib is not yet published in ssg-themes.github.io; THEME_SHA is pending."
+            echo "pinned=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "pinned=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout Code
+        if: steps.pin.outputs.pinned == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the theme at its pinned commit
+        if: steps.pin.outputs.pinned == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sebastienrousseau/ssg-themes.github.io
+          ref: ${{ env.THEME_SHA }}
+          path: .theme
+          persist-credentials: false
+
+      - name: Diff web/_layouts/ against the theme
+        if: steps.pin.outputs.pinned == 'true'
+        run: |
+          make theme-sync THEME_DIR=.theme/themes/noyalib
+          if ! git diff --exit-code -- web/_layouts || [ -n "$(git status --porcelain -- web/_layouts)" ]; then
+            echo "::error::web/_layouts/ differs from themes/noyalib at ${THEME_SHA}. Change the theme in ssg-themes.github.io, run make theme-sync, and bump THEME_SHA."
+            exit 1
+          fi
+
   deploy:
     name: Deploy
     if: github.event_name != 'pull_request'

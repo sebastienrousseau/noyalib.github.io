@@ -4,12 +4,14 @@
 #   make web          build the site into web/public
 #   make gates        every check the deploy runs, against the build
 #   make serve        http://127.0.0.1:8899
+#   make theme-sync THEME_DIR=<ssg-themes>/themes/noyalib
+#                     copy web/_layouts/ from the theme
 #
 # The browser checks need node, puppeteer-core, axe-core and a Chrome; they
 # skip when those are absent unless NOYALIB_REQUIRE_BROWSER is set, which CI
 # sets so a missing tool is a failure there and never a silent pass.
 
-.PHONY: web gates serve readability seo sitemap-check links a11y-axe reflow focus-order terminal-swap web-console clean
+.PHONY: web gates theme-sync serve readability seo sitemap-check links a11y-axe reflow focus-order terminal-swap web-console clean
 
 WEB_OUT = web/public
 VERSION ?= $(shell cat VERSION)
@@ -162,6 +164,14 @@ suite:
 	 sleep 2; \
 	 NOYALIB_BASE_URL=http://127.0.0.1:8899 node scripts/suite-conformance.mjs; \
 	 status=$$?; kill "$$(cat /tmp/noyalib-suite.pid)" 2>/dev/null; rm -f /tmp/noyalib-suite.pid; exit $$status
+
+# The layouts come from the noyalib theme in ssg-themes.github.io; CI
+# fails when web/_layouts/ differs from the theme at its pinned commit.
+theme-sync:
+	@test -d "$(THEME_DIR)/_layouts" || { echo "theme not found at $(THEME_DIR) (set THEME_DIR)"; exit 1; }
+	rm -rf web/_layouts
+	cp -R "$(THEME_DIR)/_layouts" web/_layouts
+	@git --no-pager diff --stat -- web/_layouts
 
 serve:
 	@test -d $(WEB_OUT) || { echo "build the site first: make web"; exit 1; }
