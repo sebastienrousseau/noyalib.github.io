@@ -105,7 +105,7 @@ let violations = 0;
 let checked = 0;
 let deferred = 0;
 
-console.log('axe-core, WCAG 2.2 AA — every system preference and theme choice, desktop and phone\n');
+console.log('axe-core, WCAG 2.2 AA plus AAA colour — every system preference and theme choice, desktop and phone\n');
 
 for (const p of PAGES) {
  for (const vp of VIEWPORTS) {
@@ -127,11 +127,22 @@ for (const p of PAGES) {
     await new Promise(r => setTimeout(r, 400));
 
     await page.evaluate(AXE);
+    // WCAG 2.2 AA, plus the AAA colour criterion (1.4.6, 7:1 text) the
+    // palette is held to. The AAA rule runs as a second pass by name rather
+    // than by tagging all of AAA, so the gate claims exactly what it checks.
     const result = await page.evaluate(async () => {
-      return await window.axe.run(document, {
+      const aa = await window.axe.run(document, {
         runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
         resultTypes: ['violations', 'incomplete'],
       });
+      const aaa = await window.axe.run(document, {
+        runOnly: { type: 'rule', values: ['color-contrast-enhanced'] },
+        resultTypes: ['violations', 'incomplete'],
+      });
+      return {
+        violations: [...aa.violations, ...aaa.violations],
+        incomplete: [...aa.incomplete, ...aaa.incomplete],
+      };
     });
 
     checked++;
