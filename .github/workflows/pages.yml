@@ -28,37 +28,28 @@ jobs:
     env:
       NOYALIB_REQUIRE_BROWSER: "1"
       CHROME_PATH: /usr/bin/google-chrome
-      # The ssg release this site builds with. The site tracks the
-      # latest ssg, so this is bumped the way Dependabot would bump a
-      # dependency, as a one-line change; Dependabot itself cannot see
-      # a `cargo install` line, so "Report a newer ssg" below warns on
-      # every main build once crates.io has a newer release. Until
-      # v0.0.55 the job ran `cargo install ssg` unpinned, so the
-      # deployed site was built by whatever ssg was newest that minute.
-      SSG_VERSION: "0.0.76"
+      # The ssg release this site builds with: the latest (AGENTS.md
+      # 1.9), the same version mise.toml pins for local builds. The
+      # release archive is checked against its published SHA-256, so the
+      # job no longer compiles ssg with cargo; "Report a newer ssg" below
+      # warns on every main build once a newer release ships.
+      SSG_VERSION: "0.0.77"
+      # SHA-256 of ssg-v0.0.77-x86_64-unknown-linux-musl.tar.gz, as
+      # published with the release; the job stops if the download differs.
+      SSG_SHA256: "4e2633b0eb55bdfeac9f585e1b1f32a8f5d4b12fcf6eaaa36593982db5a55452"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
-        with:
-          toolchain: stable
-      # Keyed on the pinned version. The old key carried the run id, so
-      # it never hit and every run rebuilt ssg anyway.
-      - name: Cache the ssg binary
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cargo/bin/ssg
-          key: cargo-ssg-${{ runner.os }}-${{ env.SSG_VERSION }}
       - name: Install ssg ${{ env.SSG_VERSION }}
         run: |
           set -euo pipefail
-          have=$(ssg --version 2>/dev/null | awk '{print $2}' || true)
-          if [ "$have" != "$SSG_VERSION" ]; then
-            cargo install ssg --locked --version "$SSG_VERSION" --force
-          fi
-          [ "$(ssg --version | awk '{print $2}')" = "$SSG_VERSION" ] \
-            || { echo "::error::ssg is not ${SSG_VERSION}"; exit 1; }
+          archive="ssg-v${SSG_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSLo "$archive" "https://github.com/sebastienrousseau/static-site-generator/releases/download/v${SSG_VERSION}/${archive}"
+          echo "${SSG_SHA256}  ${archive}" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin" && tar -xzf "$archive" -C "$HOME/.local/bin" ssg
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          rm -f "$archive"
       - name: Report a newer ssg
         if: github.event_name != 'pull_request'
         run: |

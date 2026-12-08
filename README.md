@@ -10,7 +10,7 @@ YAML 1.2 library for Rust, and its five companion crates. Built with
 ## Build
 
 ```bash
-cargo install ssg --locked --version 0.0.66   # the version CI pins (SSG_VERSION in pages.yml)
+mise install        # ssg, at the version mise.toml and CI pin
 make web            # web/public
 make serve          # http://127.0.0.1:8899
 ```
