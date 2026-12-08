@@ -1,5 +1,6 @@
 /*!
- * Apex behaviour: a navigation disclosure and a theme toggle.
+ * Syntax behaviour: a navigation disclosure, the search trigger docked in
+ * the header, and the three-state colour-mode control.
  *
  * Both controls are present and usable in the markup before this file
  * runs; this only upgrades them.
@@ -81,11 +82,10 @@
        id afterwards, so it finds the trigger wherever it now lives. Nothing
        moves on screen either: the trigger is out of flow in both places. */
     var searchTrigger = document.getElementById('ssg-search-btn');
-    var themeToggleForSearch = document.getElementById('themeToggle');
+    var searchSlot = document.querySelector('[data-ssg-search]');
 
-    if (searchTrigger && themeToggleForSearch && themeToggleForSearch.parentNode) {
-      themeToggleForSearch.parentNode.insertBefore(
-        searchTrigger, themeToggleForSearch.nextSibling);
+    if (searchTrigger && searchSlot) {
+      searchSlot.replaceWith(searchTrigger);
     }
 
     /* ---------------- search shortcut hint ---------------- */
@@ -120,49 +120,53 @@
       }
     }
 
-    /* ---------------- theme toggle ---------------- */
-    var themeToggle = document.getElementById('themeToggle');
+    /* ---------------- colour mode ---------------- */
 
-    if (themeToggle) {
-      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    /* System, Light, Dark, in that order. System removes the attribute so
+       the stylesheet's prefers-color-scheme block decides; the other two
+       are stored and stamped on <html> (theme-init.js re-applies them
+       before the next first paint). The state is announced by #mode-state,
+       which sits inside the button, so its accessible name carries it. */
+    var mode = document.getElementById('mode-toggle');
+    var modeState = document.getElementById('mode-state');
 
-      var currentTheme = function () {
-        return (
-          root.getAttribute('data-theme') ||
-          (prefersDark.matches ? 'dark' : 'light')
-        );
+    if (mode && modeState) {
+      var order = ['system', 'light', 'dark'];
+      var labels = {
+        system: modeState.getAttribute('data-label-system') || 'System',
+        light: mode.getAttribute('data-label-light') || 'Light',
+        dark: mode.getAttribute('data-label-dark') || 'Dark'
       };
-
-      /* The visible icon is chosen by CSS from [data-theme]; the only
-         state this needs to publish is `aria-pressed`. */
-      var syncPressed = function () {
-        themeToggle.setAttribute(
-          'aria-pressed',
-          String(currentTheme() === 'dark')
-        );
+      var currentMode = function () {
+        var value = root.getAttribute('data-theme');
+        return value === 'light' || value === 'dark' ? value : 'system';
       };
-
-      syncPressed();
-
-      themeToggle.addEventListener('click', function () {
-        var next = currentTheme() === 'dark' ? 'light' : 'dark';
-        root.setAttribute('data-theme', next);
-        try {
-          localStorage.setItem('theme', next);
-        } catch (e) {
-          /* Storage unavailable: the choice applies for this page only. */
+      var applyMode = function (value) {
+        if (value === 'system') {
+          root.removeAttribute('data-theme');
+          try { localStorage.removeItem('theme'); } catch (e) { /* storage unavailable */ }
+        } else {
+          root.setAttribute('data-theme', value);
+          try { localStorage.setItem('theme', value); } catch (e) { /* storage unavailable */ }
         }
-        syncPressed();
-      });
+        modeState.textContent = labels[value];
+      };
 
-      /* Track the OS while the visitor has not made an explicit choice. */
-      if (typeof prefersDark.addEventListener === 'function') {
-        prefersDark.addEventListener('change', function () {
-          if (!root.hasAttribute('data-theme')) {
-            syncPressed();
-          }
-        });
-      }
+      modeState.textContent = labels[currentMode()];
+      mode.addEventListener('click', function () {
+        applyMode(order[(order.indexOf(currentMode()) + 1) % order.length]);
+      });
     }
+
+    /* A highlighted code block scrolls inside its own box rather than
+       widening the page, so it is a scroll region and WCAG 2.1.1 needs it
+       reachable by keyboard. A build step may already have marked it; shell
+       blocks are left to terminal.js, which replaces them. */
+    document.querySelectorAll('pre.highlight:not([tabindex])').forEach(function (block) {
+      if (/\blanguage-(bash|console)\b/.test(block.className)) return;
+      block.setAttribute('tabindex', '0');
+      block.setAttribute('role', 'region');
+      block.setAttribute('aria-label', 'Code block, scrollable');
+    });
   });
 })();

@@ -4,7 +4,7 @@
 #   make web          build the site into web/public
 #   make gates        every check the deploy runs, against the build
 #   make serve        http://127.0.0.1:8899
-#   make theme-sync THEME_DIR=<ssg-themes>/themes/noyalib
+#   make theme-sync THEME_DIR=<ssg-themes>/themes/syntax
 #                     copy web/_layouts/ from the theme
 #
 # The browser checks need node, puppeteer-core, axe-core and a Chrome; they
@@ -24,6 +24,9 @@ web:
 	@# an incremental run skips the agentic-discovery files, so a local rebuild
 	@# would otherwise produce a different site from CI.
 	@rm -rf $(WEB_OUT)
+	@# The layouts are the anonymous syntax theme; every brand string is
+	@# front matter, kept in step with web/site-keys.toml.
+	@python3 scripts/site-keys.py --check
 	@# An unclosed code fence does not fail the build: the renderer keeps
 	@# swallowing the page into one <pre> and the rest silently disappears.
 	@bad=$$(for f in web/content/*.md web/content/*/*.md; do \
@@ -41,19 +44,17 @@ web:
 	@# so the layout scripts are put back from source behind the names and
 	@# integrity hashes the pages carry (see scripts/restore-scripts.py).
 	@python3 scripts/restore-scripts.py $(WEB_OUT) web/_layouts
-	@# The stylesheet the pages load: both sources, in order, minified.
-	@python3 scripts/minify-css.py $(WEB_OUT)/site.css web/_layouts/styles.css web/_layouts/brand.css
-	@python3 scripts/minify-css.py $(WEB_OUT)/playground.css web/_layouts/playground.css
-	@# The layout scripts (theme-init, main, terminal, playground) are copied,
-	@# minified and fingerprinted by ssg itself, with an integrity attribute
-	@# on every reference; only the logo, a static asset, is copied here.
-	@cp -f web/_layouts/logo.svg $(WEB_OUT)/logo.svg
+	@# The layout assets (styles.css, theme-init, main, terminal, playground)
+	@# are copied, minified and fingerprinted by ssg itself, with an
+	@# integrity attribute on every reference; only the logo, a static
+	@# asset that is not part of the theme, is copied here.
+	@cp -f web/static/logo.svg $(WEB_OUT)/logo.svg
 	@if command -v node >/dev/null 2>&1; then \
 	  for a in $(WEB_OUT)/*.js; do node --check "$$a" >/dev/null 2>&1 || { echo "web: $$a does not parse"; exit 1; }; done; \
 	fi
 	@# The playground engine: the published npm bundle, vendored at the
 	@# release the site names (see web/wasm/README.md).
-	@mkdir -p $(WEB_OUT)/wasm && cp -f web/wasm/noyalib_wasm.js web/wasm/noyalib_wasm_bg.js web/wasm/noyalib_wasm_bg.wasm $(WEB_OUT)/wasm/
+	@mkdir -p $(WEB_OUT)/wasm && cp -f web/wasm/noyalib_wasm.js web/wasm/noyalib_wasm_bg.js web/wasm/noyalib_wasm_bg.wasm web/wasm/examples.json $(WEB_OUT)/wasm/
 	@python3 scripts/fix-manifest.py $(WEB_OUT)/manifest.json
 	@python3 scripts/flatten-highlight.py $(WEB_OUT)
 	@python3 scripts/focusable-code.py $(WEB_OUT)
@@ -63,7 +64,8 @@ web:
 	@python3 scripts/gen-news-sitemap.py web/content/news $(WEB_OUT)/news-sitemap.xml
 	@# Brand assets and banner photography not yet on cloudcdn.pro, served
 	@# from this origin until they are (the favicon and touch icon are).
-	@mkdir -p $(WEB_OUT)/images/banners && cp -f web/_layouts/images/social-card.png web/_layouts/images/mark-96.webp web/_layouts/images/mark-512.png $(WEB_OUT)/images/ && cp -f web/_layouts/images/banners/*.webp $(WEB_OUT)/images/banners/
+	@# They are the site's, not the theme's: web/static/, not web/_layouts/.
+	@mkdir -p $(WEB_OUT)/images/banners && cp -f web/static/images/social-card.png web/static/images/mark-96.webp web/static/images/mark-512.png $(WEB_OUT)/images/ && cp -f web/static/images/banners/*.webp $(WEB_OUT)/images/banners/
 	@# ssg fingerprints its syntax-highlighting stylesheet but emits the page
 	@# referencing the bare name, so /highlight.css was a 404 on every page
 	@# of the previous site.
@@ -163,7 +165,7 @@ suite:
 	 NOYALIB_BASE_URL=http://127.0.0.1:8899 node scripts/suite-conformance.mjs; \
 	 status=$$?; kill "$$(cat /tmp/noyalib-suite.pid)" 2>/dev/null; rm -f /tmp/noyalib-suite.pid; exit $$status
 
-# The layouts come from the noyalib theme in ssg-themes.github.io; CI
+# The layouts come from the syntax theme in ssg-themes.github.io; CI
 # fails when web/_layouts/ differs from the theme at its pinned commit.
 theme-sync:
 	@test -d "$(THEME_DIR)/_layouts" || { echo "theme not found at $(THEME_DIR) (set THEME_DIR)"; exit 1; }

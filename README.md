@@ -51,9 +51,14 @@ The browser checks skip when Chrome or puppeteer is absent; CI sets
 ```
 web/ssg.toml          site configuration
 web/content/          one Markdown file per page; news/ for release notes
-web/_layouts/         theme: base, header, footer, index, page, playground, 404
-                      styles.css (design system) + brand.css (noyalib tokens)
-web/wasm/             the published noyalib-wasm bundle the playground runs
+web/_layouts/         the "syntax" theme from ssg-themes.github.io, byte for byte:
+                      base, header, footer, index, page, playground, 404,
+                      styles.css (tokens, light/dark/P3, AAA) and the scripts
+web/site-keys.toml    the brand front matter every page carries (the theme
+                      names no product); scripts/site-keys.py --write syncs it
+web/static/           the site's own images and logo, copied into the build
+web/wasm/             the published noyalib-wasm bundle the playground runs,
+                      and examples.json for its two example buttons
 web/tests/            browser checks (puppeteer + axe-core)
 scripts/              build finishing steps and the text gates
 VERSION               the noyalib release the site names
@@ -69,5 +74,5 @@ pushes deploy a preview to noyalib-preview.team-rousseau-account.workers.dev.
 
 ## Licence
 
-Apache-2.0 or MIT, at your option. The design system in `styles.css` is
-shared with the maintainer's other sites under the same terms.
+Apache-2.0 or MIT, at your option. The layouts in `web/_layouts/` are the
+syntax theme, MIT, from ssg-themes.github.io.

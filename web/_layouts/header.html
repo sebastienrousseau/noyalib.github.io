@@ -1,8 +1,10 @@
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="{{locale_path}}">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span class="brand-text">{{name}}</span>
+    <a class="brand" href="{{locale_path}}" rel="home">
+      <!-- The mark carries the name for assistive technology, so the visible
+           word beside it is hidden from it rather than read twice. -->
+      {{#if logo}}<img class="brand-mark" src="{{logo}}" alt="{{name}}" width="34" height="34" decoding="async" />
+      <span class="brand-text" aria-hidden="true">{{name}}</span>{{else}}<span class="brand-text">{{name}}</span>{{/if}}
     </a>
 
     <nav class="site-nav" aria-label="Primary">
@@ -28,11 +30,11 @@
 
       <!-- Five categories and one action, not a list of pages.
 
-           What it does, the crates it ships as, how to use it, what has
-           changed, who is behind it. Each carries the pages beneath it, so
-           the bar does not grow by one every time a page is written. The one
-           action worth pulling out sits beside them as a button, because
-           trying the parser in the browser is what most people came to do. -->
+           What it does, what it ships as, how to use it, what has changed,
+           who is behind it. Each carries the pages beneath it, so the bar
+           does not grow by one every time a page is written. The one action
+           worth pulling out sits beside them as a button, because trying the
+           library in the browser is what most people came to do. -->
       <ul class="nav-menu" id="navMenu">
         <li>
           <a class="nav-link" href="{{locale_path}}solutions/" {{#if nav_solutions}}aria-current="page"{{/if}}>Solutions</a>
@@ -54,20 +56,18 @@
         </li>
       </ul>
 
-      <!-- Icon swapped by CSS on [data-theme]; no scripted relabelling. -->
-      <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">
-        <span class="visually-hidden">Dark theme</span>
-        <svg class="icon-light" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="4" />
-          <line x1="12" y1="2" x2="12" y2="5" />
-          <line x1="12" y1="19" x2="12" y2="22" />
-          <line x1="2" y1="12" x2="5" y2="12" />
-          <line x1="19" y1="12" x2="22" y2="12" />
-        </svg>
-        <svg class="icon-dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-        </svg>
-      </button>
+      <div class="header-actions">
+        <!-- Search trigger slot; main.js moves the generator's button here. -->
+        <span data-ssg-search></span>
+
+        <!-- Three states: System, Light, Dark. The glyph is drawn by CSS from
+             [data-theme]; #mode-state carries the state into the name. -->
+        <button class="theme-toggle" id="mode-toggle" type="button" data-label-light="Light" data-label-dark="Dark">
+          <span class="visually-hidden">Theme</span>
+          <span class="visually-hidden" id="mode-state" data-label-system="System">System</span>
+          <span class="theme-icon" aria-hidden="true"></span>
+        </button>
+      </div>
     </nav>
   </div>
 </header>

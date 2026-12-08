@@ -1,133 +1,52 @@
-// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
-// SPDX-License-Identifier: Apache-2.0 OR MIT
+// SPDX-License-Identifier: MIT
 //
-// The playground drives the published noyalib-wasm bundle, vendored under
-// /wasm/ at the release the site names. The engine is instantiated once, on
-// the first click, so a visitor who only reads the page never downloads it.
+// The playground drives an engine module named by the page: the element
+// #playground carries its URL (data-engine), a JSON file of example
+// documents (data-examples), the engine's display name and the source
+// format's name. The engine is instantiated once, on the first click, so a
+// visitor who only reads the page never downloads it.
 //
-// Progressive enhancement: the textarea, the example and the prose are in the
-// HTML. This file only wires the buttons to the engine.
+// Engine contract: the module's default export initialises it and returns a
+// promise; it exports parseJson(text) -> value and stringify(value) -> text.
+//
+// Progressive enhancement: the editor and the prose are in the HTML. This
+// file only fills the example and wires the buttons to the engine.
 (function () {
   "use strict";
 
+  var host = document.getElementById("playground");
   var input = document.getElementById("playInput");
   var output = document.getElementById("playOutput");
   var status = document.getElementById("playStatus");
   var timing = document.getElementById("playTiming");
   var run = document.getElementById("playRun");
-  var back = document.getElementById("playYaml");
+  var back = document.getElementById("playBack");
   var example = document.getElementById("playExample");
-  if (!input || !output || !run) return;
+  if (!host || !input || !output || !run) return;
 
-  var EXAMPLE = [
-    "# A release manifest with the things YAML gets wrong elsewhere.",
-    "version: 0.0.63",
-    "hex: 0x2A            # core schema integer",
-    "sci: 1.23e-4         # float",
-    "empty:               # implicit null",
-    "quoted: \"0x2A\"       # stays a string",
-    "base: &defaults",
-    "  retries: 3",
-    "  timeout: 30s",
-    "prod:",
-    "  <<: *defaults",
-    "  retries: 5",
-    "message: |",
-    "  Literal block.",
-    "  Line breaks kept.",
-    "tags: [rust, wasm, !custom local]",
-    ""
-  ].join("\n");
+  var ENGINE_URL = host.getAttribute("data-engine") || "";
+  var EXAMPLES_URL = host.getAttribute("data-examples") || "";
+  var ENGINE_NAME = host.getAttribute("data-engine-name") || "the engine";
+  var FORMAT = host.getAttribute("data-format") || "the source format";
 
-  // Document 2 of the core's ultra-complex fixture
-  // (tests/fixtures/ultra-complex/valid.yaml): anchors and merge keys at
-  // two depths, explicit tags including !!pairs, literal and folded block
-  // scalars, a sequence as a mapping key. It projects onto JSON exactly.
-  var EXAMPLE_COMPLEX = [
-    "---",
-    "# Document 2: Microservice Micro-Architecture Configuration",
-    "#",
-    "# Anchors do not cross a document boundary (YAML 1.2.2 \u00a73.2.2.2), so the",
-    "# templates this document reuses are anchored again here.",
-    "",
-    "templates:",
-    "  database: &database_template",
-    "    adapter: postgresql",
-    "    timeout: !!int 5000",
-    "    pool: 10",
-    "    encoding: utf-8",
-    "    credentials:",
-    "      username: app_admin",
-    "      password: !!str SecureP@ssw0rd!",
-    "  logging: &logging_template",
-    "    level: info",
-    "    format: \"[%{timestamp}s] [%{level}s] %{message}s\"",
-    "    destination: /var/log/app/",
-    "",
-    "project_metadata:",
-    "  name: \"OmniChannel Mesh Framework\"",
-    "  version: &current_version \"4.12.2-rc3\"",
-    "  classification: !!str InternalOnly",
-    "",
-    "# Deeply nested architecture matrix using block scalars and sequences",
-    "services:",
-    "  - name: ingestion-pipeline-service",
-    "    version: *current_version  # Referencing string scalar anchor",
-    "    ",
-    "    # Literal Block Scalar (Preserves newlines exactly - great for scripts/keys)",
-    "    startup_script: |",
-    "      #!/bin/bash",
-    "      echo \"Initializing Ingestion Mesh...\"",
-    "      sysctl -w net.core.somaxconn=1024",
-    "      exec ./bin/pipeline --mode=stream",
-    "",
-    "    # Folded Block Scalar (Converts single newlines into spaces - great for text blocks)",
-    "    description: >",
-    "      This pipeline ingests cross-platform streaming telemetries,",
-    "      cleanses dirty schemas, aggregates standard KPIs, and dispatches",
-    "      structured events to downstream brokers.",
-    "",
-    "    # Sequence of complex mappings with explicit data types",
-    "    network:",
-    "      ingress:",
-    "        - port: !!int 443",
-    "          protocol: TCP",
-    "          policies: [ ALLOW_EXTERNAL, TLS_1.3_ONLY ] # Flow style sequence",
-    "        - port: !!int 8080",
-    "          protocol: UDP",
-    "          policies:",
-    "            - LOCAL_VPC_ONLY",
-    "            - MESH_ROUTING",
-    "      egress:",
-    "        - destination: *database_template # Merging deep structures natively",
-    "          routes:",
-    "            active_paths:",
-    "              - primary: /api/v1/write",
-    "                backup: /api/v2/fallback",
-    "",
-    "    # Complex key example (Using a nested structure as a key mapping)",
-    "    ? [ region, zone ]",
-    "    : policy: geo-replicated",
-    "      latency_threshold_ms: 45",
-    "",
-    "  - name: notification-delivery-engine",
-    "    version: *current_version",
-    "    logging:",
-    "      <<: *logging_template # Re-using our logging template from Doc 1",
-    "      level: debug         # Upgrading log verbosity for this service",
-    "    matrix_routes:",
-    "      !!pairs # Explicit collection type (ordered pairs allowing duplicate keys)",
-    "      - sms: gateway.twilio.internal",
-    "      - email: smtp.sendgrid.internal",
-    "      - sms: backup.gateway.internal",
-    ""
-  ].join("\n");
+  var examples = null;
+  function loadExamples() {
+    if (!examples) {
+      examples = EXAMPLES_URL
+        ? fetch(EXAMPLES_URL).then(function (r) {
+            if (!r.ok) throw new Error("examples: HTTP " + r.status);
+            return r.json();
+          })
+        : Promise.resolve({});
+    }
+    return examples;
+  }
 
   var engine = null;
   function load() {
     if (!engine) {
-      setStatus("Loading the engine (190 KB, once).", "");
-      engine = import("/wasm/noyalib_wasm.js").then(function (m) {
+      setStatus("Loading the engine, once.", "");
+      engine = import(ENGINE_URL).then(function (m) {
         return m.default().then(function () { return m; });
       });
     }
@@ -145,8 +64,8 @@
   }
 
   function toJson() {
-    var yaml = input.value;
-    if (!yaml.trim()) {
+    var source = input.value;
+    if (!source.trim()) {
       show("{}", false);
       setStatus("Empty input parses to an empty document.", "is-ok");
       timing.textContent = "";
@@ -154,11 +73,11 @@
     }
     load().then(function (m) {
       var t0 = performance.now();
-      var value = m.parseJson(yaml);
+      var value = m.parseJson(source);
       var ms = performance.now() - t0;
       show(JSON.stringify(value, null, 2), false);
-      setStatus("Valid YAML 1.2.", "is-ok");
-      timing.textContent = "Parsed in " + ms.toFixed(2) + " ms by noyalib-wasm, in this tab. Nothing was sent anywhere.";
+      setStatus("Valid " + FORMAT + ".", "is-ok");
+      timing.textContent = "Parsed in " + ms.toFixed(2) + " ms by " + ENGINE_NAME + ", in this tab. Nothing was sent anywhere.";
     }).catch(function (e) {
       show(String(e && e.message ? e.message : e), true);
       setStatus("The parser refused the input.", "is-error");
@@ -166,7 +85,7 @@
     });
   }
 
-  function toYaml() {
+  function toSource() {
     var text = output.textContent;
     var value;
     try {
@@ -177,11 +96,11 @@
     }
     load().then(function (m) {
       var t0 = performance.now();
-      var yaml = m.stringify(value);
+      var text = m.stringify(value);
       var ms = performance.now() - t0;
-      input.value = yaml;
-      setStatus("Serialised back to YAML.", "is-ok");
-      timing.textContent = "Serialised in " + ms.toFixed(2) + " ms. Comments and anchors are not part of the data model, so they do not come back.";
+      input.value = text;
+      setStatus("Serialised back to " + FORMAT + ".", "is-ok");
+      timing.textContent = "Serialised in " + ms.toFixed(2) + " ms. Comments are not part of the data model, so they do not come back.";
       input.focus();
     }).catch(function (e) {
       setStatus(String(e && e.message ? e.message : e), "is-error");
@@ -189,20 +108,27 @@
   }
 
   run.addEventListener("click", toJson);
-  if (back) back.addEventListener("click", toYaml);
-  if (example) {
-    example.addEventListener("click", function () {
-      input.value = EXAMPLE;
-      toJson();
+  if (back) back.addEventListener("click", toSource);
+
+  function useExample(key, convert) {
+    return loadExamples().then(function (all) {
+      if (typeof all[key] === "string") {
+        input.value = all[key];
+        if (convert) toJson();
+      }
+    }).catch(function (e) {
+      setStatus(String(e && e.message ? e.message : e), "is-error");
     });
+  }
+  if (example) {
+    example.addEventListener("click", function () { useExample("simple", true); });
   }
   var complex = document.getElementById("playExampleComplex");
   if (complex) {
-    complex.addEventListener("click", function () {
-      input.value = EXAMPLE_COMPLEX;
-      toJson();
-    });
+    complex.addEventListener("click", function () { useExample("complex", true); });
   }
+  // The editor starts with the simple example, so there is something to run.
+  if (!input.value.trim()) useExample("simple", false);
   input.addEventListener("keydown", function (event) {
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();

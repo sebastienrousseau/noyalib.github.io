@@ -15,7 +15,8 @@
          which is why it exists as a separate keyword. Without it the engine
          fails to load with a CompileError and the playground silently becomes
          a static shell. There is no form endpoint: the site posts nothing.
-         Images come from cloudcdn.pro, the one image host for every site. -->
+         Images may also come from the one host named by `image_origin`
+         in front matter; left empty, images are same-origin only. -->
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self';
@@ -23,7 +24,7 @@
                object-src 'none';
                script-src 'self' 'wasm-unsafe-eval';
                style-src 'self';
-               img-src 'self' data: https://cloudcdn.pro;
+               img-src 'self' data: {{image_origin}};
                font-src 'self';
                connect-src 'self';
                manifest-src 'self';
@@ -36,12 +37,15 @@
     {{!apple}}
     {{!microsoft}}
 
-    <!-- Absolute URLs: Open Graph consumers do not resolve relative paths. -->
-    <meta property="og:image" content="{{site_url}}images/social-card.png" />
+    <!-- Absolute URLs: Open Graph consumers do not resolve relative paths.
+         `social_image` is a 1200x630 card, as an absolute URL. -->
+    {{#if social_image}}
+    <meta property="og:image" content="{{social_image}}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="{{title}}" />
-    <meta name="twitter:image" content="{{site_url}}images/social-card.png" />
+    <meta name="twitter:image" content="{{social_image}}" />
+    {{/if}}
 
     <link rel="canonical" href="{{permalink}}" />
     <link rel="alternate" hreflang="{{language}}" href="{{permalink}}" />
@@ -51,8 +55,8 @@
     <link rel="alternate" type="application/atom+xml" title="{{name}} — Atom" href="{{site_path}}atom.xml" />
     <link rel="alternate" type="application/feed+json" title="{{name}} — JSON Feed" href="{{site_path}}feed.json" />
     <link rel="manifest" href="{{site_path}}manifest.json" />
-    <link rel="icon" href="https://cloudcdn.pro/noyalib/v1/favicon.ico" sizes="any" />
-    <link rel="apple-touch-icon" href="https://cloudcdn.pro/noyalib/v1/icons/180x180.png" />
+    {{#if favicon}}<link rel="icon" href="{{favicon}}" sizes="any" />{{/if}}
+    {{#if touch_icon}}<link rel="apple-touch-icon" href="{{touch_icon}}" />{{/if}}
 
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
@@ -78,15 +82,11 @@
           {
             "@type": "Organization",
             "@id": "{{site_url}}#organization",
-            "name": "noyalib",
+            "name": "{{name}}",
             "url": "{{site_url}}",
-            "logo": "{{site_url}}images/social-card.png",
-            "description": "Open-source YAML 1.2 tooling for Rust: a parser and serialiser with serde integration, a drop-in serde_yaml replacement, a CLI, a language server, an MCP server and a WebAssembly build.",
-            "sameAs": [
-              "https://github.com/sebastienrousseau/noyalib",
-              "https://crates.io/crates/noyalib",
-              "https://docs.rs/noyalib"
-            ]
+            "logo": "{{social_image}}",
+            "description": "{{org_description}}",
+            "sameAs": ["{{repo_url}}"]
           },
           {
             "@type": "WebPage",
@@ -103,16 +103,9 @@
       }
     </script>
 
-    <!-- One stylesheet, built from styles.css then brand.css in that order —
-         brand.css overrides the design system and is unlayered, so it has to
-         follow it. Concatenated because both were render-blocking and the page
-         waited for the slower of two requests; minified because the sources are
-         half comments, which are worth their bytes in the repository and
-         nothing at all on the critical path. -->
-    <link rel="stylesheet" href="{{site_path}}site.css" />
-    <!-- Only the playground needs the app styles. Loading them on every page
-         would be a page-weight regression for the pages that never use them. -->
-    {{#if nav_playground}}<link rel="stylesheet" href="{{site_path}}playground.css" />{{/if}}
+    <!-- One stylesheet: the design tokens, the layout system and the
+         components, in that order. -->
+    <link rel="stylesheet" href="{{site_path}}styles.css" />
     <!-- Fetched early so it is already in cache when the parser reaches its
          tag at the end of the body. Without this the browser paints the plain
          transcripts, waits a round trip for the script, and then replaces them
@@ -135,7 +128,7 @@
     <script src="{{site_path}}theme-init.js"></script>
   </head>
 
-  <body>
+  <body class="style-syntax" data-terminal-title="{{short_name}}">
     <a class="skip-link" href="#main">Skip to main content</a>
 
     {{> header}}

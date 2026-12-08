@@ -19,8 +19,27 @@ All notable changes to noyalib.com.
 - The favicon and touch icon load from cloudcdn.pro.
 - `/security.txt` and `/.well-known/security.txt` carry RFC 9116 fields
   (ssg wrote an empty file).
-- `make theme-sync` and a CI job tie `web/_layouts/` to the noyalib
-  theme in ssg-themes.github.io.
+- `make theme-sync` and a CI job tie `web/_layouts/` to the anonymous
+  "syntax" theme in ssg-themes.github.io; the layouts name no product,
+  and every brand string is front matter kept in `web/site-keys.toml`
+  (`scripts/site-keys.py` writes it into each page and `make web`
+  checks it).
+- WCAG 2.2 AAA colour on the palette the page actually renders: text
+  7:1 and borders 3:1 in light and dark, with the brand's indigo hue,
+  and a Display P3 block for the accent and focus colours. The unused
+  token sets (brand.css, the status colours) are gone, so the contrast
+  gate reads what is painted. The axe gate adds the AAA contrast rule.
+- A three-state colour control (system, light, dark), 44px targets
+  throughout, the masthead wraps at 200% text, and the search button
+  sits in the header rather than over it.
+- The playground's stylesheet folds into the one site stylesheet and
+  its examples load from `wasm/examples.json`; the engine still loads
+  only on the playground page, on first use.
+- Highlighted brackets lost 100px of stray padding they took from the
+  page's `.section` class.
+- The ai-plugin manifest is no longer published: it named an OpenAPI
+  document that does not exist and a contact address that receives no
+  mail.
 - `docs/WEBSITE-RUNBOOK.md` records the WEBSITE-STANDARD checks.
 
 ### Dependencies
