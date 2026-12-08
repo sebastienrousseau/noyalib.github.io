@@ -75,12 +75,11 @@ web:
 	@# The site is served by Workers static assets, not GitHub Pages: no
 	@# CNAME (ssg writes an empty one) and no .nojekyll.
 	@rm -f $(WEB_OUT)/CNAME $(WEB_OUT)/.nojekyll
-	@# The agent manifests are published at the root as well as under
+	@# The MCP manifest is published at the root as well as under
 	@# .well-known/, for clients that look there.
 	@# The generator's manifest names itself with an HTTP transport nothing
 	@# serves; replace it with the server that exists, at both paths.
 	@python3 scripts/mcp-manifest.py $(WEB_OUT) $(VERSION)
-	@test -f $(WEB_OUT)/.well-known/ai-plugin.json && cp -f $(WEB_OUT)/.well-known/ai-plugin.json $(WEB_OUT)/ai-plugin.json || true
 	@python3 scripts/llms.py $(WEB_OUT)
 	@# ssg writes a copy of the site-level files into every page directory.
 	@for f in sitemap.xml news-sitemap.xml rss.xml robots.txt manifest.json; do find $(WEB_OUT) -mindepth 2 -name "$$f" -delete; done

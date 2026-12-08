@@ -33,11 +33,15 @@ PAGE = """<!DOCTYPE html>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta http-equiv="refresh" content="0; url=/{target}/" />
     <meta name="robots" content="noindex, follow" />
     <link rel="canonical" href="https://noyalib.com/{target}/" />
     <title>/{old}/ has moved to /{target}/ - noyalib</title>
     <meta name="description" content="The page at noyalib.com/{old}/ has moved. You are being sent to noyalib.com/{target}/, where it now lives." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="This page has moved - noyalib" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://noyalib.com/images/social-card.png" />
     <meta name="twitter:image" content="https://noyalib.com/images/social-card.png" />
   </head>

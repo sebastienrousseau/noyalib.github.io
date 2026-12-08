@@ -71,7 +71,7 @@ jobs:
 
       - name: Verify the files the site must serve are present
         run: |
-          for f in .well-known/mcp.json .well-known/ai-plugin.json .well-known/security.txt security.txt mcp.json ai-plugin.json agents.txt 404.html wasm/noyalib_wasm_bg.wasm; do
+          for f in .well-known/mcp.json .well-known/security.txt security.txt mcp.json agents.txt 404.html wasm/noyalib_wasm_bg.wasm; do
             if [ -e "web/public/$f" ]; then echo "ok      $f"; else echo "::error::missing $f"; exit 1; fi
           done
           if [ -e web/public/_headers ]; then echo "::error::_headers must not be published"; exit 1; fi
