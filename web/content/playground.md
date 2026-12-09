@@ -44,6 +44,16 @@ playground_engine: "wasm/noyalib_wasm.js"
 playground_examples: "wasm/examples.json"
 playground_engine_name: "noyalib-wasm"
 playground_format: "YAML"
+foot_link_1_label: "MCP server"
+foot_link_1_url: "/mcp/"
+foot_link_2_label: "Governance"
+foot_link_2_url: "https://github.com/sebastienrousseau/noyalib/blob/main/GOVERNANCE.md"
+foot_link_3_label: "Contributing"
+foot_link_3_url: "https://github.com/sebastienrousseau/noyalib/blob/main/CONTRIBUTING.md"
+foot_link_4_label: "Security policy"
+foot_link_4_url: "https://github.com/sebastienrousseau/noyalib/blob/main/SECURITY.md"
+foot_link_5_label: "OpenSSF Best Practices"
+foot_link_5_url: "https://www.bestpractices.dev/projects/13057"
 ---
 
 ## What you are looking at

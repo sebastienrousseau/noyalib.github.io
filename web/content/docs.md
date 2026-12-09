@@ -40,6 +40,16 @@ assurance_input_title: "Built to be handed untrusted input."
 assurance_input: "No unsafe code, bounded nesting, alias budgets and size limits by default, and fuzzing and Miri on every change."
 assurance_licence_title: "Open source, permissively licensed."
 assurance_licence: "Apache-2.0 or MIT, at your option, with no account, API key or licence server."
+foot_link_1_label: "MCP server"
+foot_link_1_url: "/mcp/"
+foot_link_2_label: "Governance"
+foot_link_2_url: "https://github.com/sebastienrousseau/noyalib/blob/main/GOVERNANCE.md"
+foot_link_3_label: "Contributing"
+foot_link_3_url: "https://github.com/sebastienrousseau/noyalib/blob/main/CONTRIBUTING.md"
+foot_link_4_label: "Security policy"
+foot_link_4_url: "https://github.com/sebastienrousseau/noyalib/blob/main/SECURITY.md"
+foot_link_5_label: "OpenSSF Best Practices"
+foot_link_5_url: "https://www.bestpractices.dev/projects/13057"
 ---
 
 ## Install the library
