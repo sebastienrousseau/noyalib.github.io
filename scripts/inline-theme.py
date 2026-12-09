@@ -14,11 +14,9 @@ by 'unsafe-inline', so exactly this script may run and nothing else: the hash is
 computed here, from the file, at build time, which means it cannot drift from
 what is actually inlined.
 
-Two things are inlined. The theme bootstrap, above. And the page-specific
-stylesheets — the workspace and the playground each load one, and on those two
-pages it is a second render-blocking request for a few kilobytes that only that
-page uses. Merging them into the shared stylesheet would make every other page
-carry them; inlining puts them where they are needed and nowhere else.
+Two things are inlined. The theme bootstrap, above. And, on the entry pages
+listed in ENTRY_PAGES, the shared stylesheet, which ssg fingerprints as
+`styles.<hash>.css`; the inlined bytes are read from that built file.
 
     python3 scripts/inline-theme.py web/public web/_layouts/theme-init.js
 
@@ -35,10 +33,6 @@ import sys
 from pathlib import Path
 
 
-# Stylesheets loaded by one page each. The shared stylesheet stays external:
-# it is on every page, so it is worth a request that caches across the site.
-PAGE_STYLESHEETS = ("playground.css",)
-
 # Pages where the shared stylesheet is inlined too.
 #
 # On these the visitor usually arrives cold, and the stylesheet is a whole
@@ -53,12 +47,12 @@ ENTRY_PAGES = {
 
 
 def inline_shared_stylesheet(html: str, root: Path) -> str:
-    css_file = root / "site.css"
-    if not css_file.is_file():
+    link = re.compile(r'<link rel="stylesheet" href="([^"]*styles(?:\.[0-9a-f]+)?\.css)"[^>]*>')
+    m = link.search(html)
+    if not m:
         return html
-
-    link = re.compile(r'<link rel="stylesheet" href="[^"]*site\.css" />')
-    if not link.search(html):
+    css_file = root / m.group(1).lstrip("/")
+    if not css_file.is_file():
         return html
 
     css = css_file.read_text(encoding="utf-8")
@@ -70,29 +64,6 @@ def inline_shared_stylesheet(html: str, root: Path) -> str:
         r"style-src [^;]*",
         lambda m: m.group(0) if token in m.group(0) else m.group(0) + " " + token,
         html, count=1)
-
-
-def inline_page_stylesheet(html: str, root: Path) -> str:
-    """Replace a single-page stylesheet link with its contents."""
-    for name in PAGE_STYLESHEETS:
-        link = re.compile(r'<link rel="stylesheet" href="[^"]*' + re.escape(name) + r'" />')
-        if not link.search(html):
-            continue
-
-        css_file = root / name
-        if not css_file.is_file():
-            continue
-
-        css = css_file.read_text(encoding="utf-8")
-        digest = base64.b64encode(hashlib.sha256(css.encode("utf-8")).digest()).decode()
-        token = f"\'sha256-{digest}\'"
-
-        html = link.sub(lambda _: f"<style>{css}</style>", html, count=1)
-        html = re.sub(
-            r"style-src [^;]*",
-            lambda m: m.group(0) if token in m.group(0) else m.group(0) + " " + token,
-            html, count=1)
-    return html
 
 
 def main() -> int:
@@ -140,7 +111,6 @@ def main() -> int:
             print(f"{page}: no script-src to widen", file=sys.stderr)
             return 1
 
-        new_html = inline_page_stylesheet(new_html, root)
         if str(page.relative_to(root)) in ENTRY_PAGES:
             new_html = inline_shared_stylesheet(new_html, root)
         page.write_text(new_html, encoding="utf-8")

@@ -1,7 +1,10 @@
-# Build output: GitHub Pages publishes the artefact the workflow builds.
+# Build output: the Cloudflare Worker serves what the deploy workflow builds.
 web/public/
 node_modules/
 .DS_Store
 
 # Downloaded by `make suite`: the yaml-test-suite at the release VERSION names.
 .suite/
+
+# Wrangler state (local dev and deploys).
+.wrangler/

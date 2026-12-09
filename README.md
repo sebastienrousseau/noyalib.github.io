@@ -4,13 +4,13 @@
 
 The website for [noyalib](https://github.com/sebastienrousseau/noyalib), the
 YAML 1.2 library for Rust, and its five companion crates. Built with
-[ssg](https://crates.io/crates/ssg), published to GitHub Pages at
-<https://noyalib.com>.
+[ssg](https://crates.io/crates/ssg), served from Cloudflare Workers static
+assets at <https://noyalib.com>.
 
 ## Build
 
 ```bash
-cargo install ssg --locked --version 0.0.66   # the version CI pins (SSG_VERSION in pages.yml)
+mise install        # ssg, at the version mise.toml and CI pin
 make web            # web/public
 make serve          # http://127.0.0.1:8899
 ```
@@ -51,9 +51,14 @@ The browser checks skip when Chrome or puppeteer is absent; CI sets
 ```
 web/ssg.toml          site configuration
 web/content/          one Markdown file per page; news/ for release notes
-web/_layouts/         theme: base, header, footer, index, page, playground, 404
-                      styles.css (design system) + brand.css (noyalib tokens)
-web/wasm/             the published noyalib-wasm bundle the playground runs
+web/_layouts/         the "syntax" theme from ssg-themes.github.io, byte for byte:
+                      base, header, footer, index, page, playground, 404,
+                      styles.css (tokens, light/dark/P3, AAA) and the scripts
+web/site-keys.toml    the brand front matter every page carries (the theme
+                      names no product); scripts/site-keys.py --write syncs it
+web/static/           the site's own images and logo, copied into the build
+web/wasm/             the published noyalib-wasm bundle the playground runs,
+                      and examples.json for its two example buttons
 web/tests/            browser checks (puppeteer + axe-core)
 scripts/              build finishing steps and the text gates
 VERSION               the noyalib release the site names
@@ -63,9 +68,11 @@ VERSION               the noyalib release the site names
 
 When the crates release, bump `VERSION`, re-vendor `web/wasm/` from the
 matching npm package (see `web/wasm/README.md`), add a release note under
-`web/content/news/`, and merge. The deploy runs every gate before publishing.
+`web/content/news/`, and merge. Every gate runs on the pull request; the
+merge deploys the `noyalib` Worker (`deploy-cloudflare.yml`), and feat/**
+pushes deploy a preview to noyalib-preview.team-rousseau-account.workers.dev.
 
 ## Licence
 
-Apache-2.0 or MIT, at your option. The design system in `styles.css` is
-shared with the maintainer's other sites under the same terms.
+Apache-2.0 or MIT, at your option. The layouts in `web/_layouts/` are the
+syntax theme, MIT, from ssg-themes.github.io.

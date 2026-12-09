@@ -4,12 +4,14 @@
 #   make web          build the site into web/public
 #   make gates        every check the deploy runs, against the build
 #   make serve        http://127.0.0.1:8899
+#   make theme-sync THEME_DIR=<ssg-themes>/themes/syntax
+#                     copy web/_layouts/ from the theme
 #
 # The browser checks need node, puppeteer-core, axe-core and a Chrome; they
 # skip when those are absent unless NOYALIB_REQUIRE_BROWSER is set, which CI
 # sets so a missing tool is a failure there and never a silent pass.
 
-.PHONY: web gates serve readability seo sitemap-check links a11y-axe reflow focus-order terminal-swap web-console clean
+.PHONY: web gates theme-sync serve readability seo sitemap-check links a11y-axe reflow focus-order terminal-swap web-console clean
 
 WEB_OUT = web/public
 VERSION ?= $(shell cat VERSION)
@@ -22,6 +24,9 @@ web:
 	@# an incremental run skips the agentic-discovery files, so a local rebuild
 	@# would otherwise produce a different site from CI.
 	@rm -rf $(WEB_OUT)
+	@# The layouts are the anonymous syntax theme; every brand string is
+	@# front matter, kept in step with web/site-keys.toml.
+	@python3 scripts/site-keys.py --check
 	@# An unclosed code fence does not fail the build: the renderer keeps
 	@# swallowing the page into one <pre> and the rest silently disappears.
 	@bad=$$(for f in web/content/*.md web/content/*/*.md; do \
@@ -39,19 +44,17 @@ web:
 	@# so the layout scripts are put back from source behind the names and
 	@# integrity hashes the pages carry (see scripts/restore-scripts.py).
 	@python3 scripts/restore-scripts.py $(WEB_OUT) web/_layouts
-	@# The stylesheet the pages load: both sources, in order, minified.
-	@python3 scripts/minify-css.py $(WEB_OUT)/site.css web/_layouts/styles.css web/_layouts/brand.css
-	@python3 scripts/minify-css.py $(WEB_OUT)/playground.css web/_layouts/playground.css
-	@# The layout scripts (theme-init, main, terminal, playground) are copied,
-	@# minified and fingerprinted by ssg itself, with an integrity attribute
-	@# on every reference; only the two static assets are copied here.
-	@for a in logo.svg favicon.ico; do cp -f "web/_layouts/$$a" "$(WEB_OUT)/$$a"; done
+	@# The layout assets (styles.css, theme-init, main, terminal, playground)
+	@# are copied, minified and fingerprinted by ssg itself, with an
+	@# integrity attribute on every reference; only the logo, a static
+	@# asset that is not part of the theme, is copied here.
+	@cp -f web/static/logo.svg $(WEB_OUT)/logo.svg
 	@if command -v node >/dev/null 2>&1; then \
 	  for a in $(WEB_OUT)/*.js; do node --check "$$a" >/dev/null 2>&1 || { echo "web: $$a does not parse"; exit 1; }; done; \
 	fi
 	@# The playground engine: the published npm bundle, vendored at the
 	@# release the site names (see web/wasm/README.md).
-	@mkdir -p $(WEB_OUT)/wasm && cp -f web/wasm/noyalib_wasm.js web/wasm/noyalib_wasm_bg.js web/wasm/noyalib_wasm_bg.wasm $(WEB_OUT)/wasm/
+	@mkdir -p $(WEB_OUT)/wasm && cp -f web/wasm/noyalib_wasm.js web/wasm/noyalib_wasm_bg.js web/wasm/noyalib_wasm_bg.wasm web/wasm/examples.json $(WEB_OUT)/wasm/
 	@python3 scripts/fix-manifest.py $(WEB_OUT)/manifest.json
 	@python3 scripts/flatten-highlight.py $(WEB_OUT)
 	@python3 scripts/focusable-code.py $(WEB_OUT)
@@ -59,8 +62,10 @@ web:
 	@python3 scripts/faq-schema.py $(WEB_OUT)/faq/index.html
 	@python3 scripts/article-schema.py $(WEB_OUT)
 	@python3 scripts/gen-news-sitemap.py web/content/news $(WEB_OUT)/news-sitemap.xml
-	@# Brand assets and banner photography, served from this origin.
-	@mkdir -p $(WEB_OUT)/images/banners && cp -f web/_layouts/images/social-card.png web/_layouts/images/mark-96.webp web/_layouts/images/mark-192.png web/_layouts/images/mark-512.png web/_layouts/images/wordmark.svg $(WEB_OUT)/images/ && cp -f web/_layouts/images/banners/*.webp $(WEB_OUT)/images/banners/ && cp -f web/_layouts/apple-touch-icon.png $(WEB_OUT)/
+	@# Brand assets and banner photography not yet on cloudcdn.pro, served
+	@# from this origin until they are (the favicon and touch icon are).
+	@# They are the site's, not the theme's: web/static/, not web/_layouts/.
+	@mkdir -p $(WEB_OUT)/images/banners && cp -f web/static/images/social-card.png web/static/images/mark-96.webp web/static/images/mark-512.png $(WEB_OUT)/images/ && cp -f web/static/images/banners/*.webp $(WEB_OUT)/images/banners/
 	@# ssg fingerprints its syntax-highlighting stylesheet but emits the page
 	@# referencing the bare name, so /highlight.css was a 404 on every page
 	@# of the previous site.
@@ -69,16 +74,14 @@ web:
 	@find $(WEB_OUT) -name '*.html' -exec sed -i.bak 's/NOYALIB_RELEASE/v$(VERSION)/g' {} + 2>/dev/null || \
 	 find $(WEB_OUT) -name '*.html' -exec sed -i '' 's/NOYALIB_RELEASE/v$(VERSION)/g' {} +
 	@find $(WEB_OUT) -name '*.html.bak' -delete 2>/dev/null || true
-	@printf 'noyalib.com\n' > $(WEB_OUT)/CNAME
-	@# Without this GitHub Pages runs its Jekyll filter over the artefact and
-	@# drops anything beginning with a dot or an underscore.
-	@touch $(WEB_OUT)/.nojekyll
-	@# Pages will not serve a dot directory even with .nojekyll present, so
-	@# the agent manifests are published at the root as well.
+	@# The site is served by Workers static assets, not GitHub Pages: no
+	@# CNAME (ssg writes an empty one) and no .nojekyll.
+	@rm -f $(WEB_OUT)/CNAME $(WEB_OUT)/.nojekyll
+	@# The MCP manifest is published at the root as well as under
+	@# .well-known/, for clients that look there.
 	@# The generator's manifest names itself with an HTTP transport nothing
 	@# serves; replace it with the server that exists, at both paths.
 	@python3 scripts/mcp-manifest.py $(WEB_OUT) $(VERSION)
-	@test -f $(WEB_OUT)/.well-known/ai-plugin.json && cp -f $(WEB_OUT)/.well-known/ai-plugin.json $(WEB_OUT)/ai-plugin.json || true
 	@python3 scripts/llms.py $(WEB_OUT)
 	@# ssg writes a copy of the site-level files into every page directory.
 	@for f in sitemap.xml news-sitemap.xml rss.xml robots.txt manifest.json; do find $(WEB_OUT) -mindepth 2 -name "$$f" -delete; done
@@ -87,6 +90,12 @@ web:
 	@python3 scripts/noindex.py $(WEB_OUT)
 	@python3 scripts/redirects.py $(WEB_OUT)
 	@python3 scripts/notfound.py $(WEB_OUT)
+	@# RFC 9116: the same file at both paths (ssg writes an empty one).
+	@mkdir -p $(WEB_OUT)/.well-known && cp -f web/security.txt $(WEB_OUT)/security.txt && cp -f web/security.txt $(WEB_OUT)/.well-known/security.txt
+	@# The Cloudflare zone is the only place that sets response headers
+	@# (WEBSITE-STANDARD.md 2); Workers static assets would apply ssg's
+	@# _headers file, whose CSP contradicts the page's own, so it is dropped.
+	@rm -f $(WEB_OUT)/_headers $(WEB_OUT)/_redirects
 	@printf 'site: %s page(s), %s\n' "$$(find $(WEB_OUT) -name '*.html' | wc -l | xargs)" "$$(du -sh $(WEB_OUT) | cut -f1)"
 
 gates: readability seo sitemap-check links suite wasm-provenance a11y-axe reflow focus-order terminal-swap web-console
@@ -155,6 +164,14 @@ suite:
 	 sleep 2; \
 	 NOYALIB_BASE_URL=http://127.0.0.1:8899 node scripts/suite-conformance.mjs; \
 	 status=$$?; kill "$$(cat /tmp/noyalib-suite.pid)" 2>/dev/null; rm -f /tmp/noyalib-suite.pid; exit $$status
+
+# The layouts come from the syntax theme in ssg-themes.github.io; CI
+# fails when web/_layouts/ differs from the theme at its pinned commit.
+theme-sync:
+	@test -d "$(THEME_DIR)/_layouts" || { echo "theme not found at $(THEME_DIR) (set THEME_DIR)"; exit 1; }
+	rm -rf web/_layouts
+	cp -R "$(THEME_DIR)/_layouts" web/_layouts
+	@git --no-pager diff --stat -- web/_layouts
 
 serve:
 	@test -d $(WEB_OUT) || { echo "build the site first: make web"; exit 1; }

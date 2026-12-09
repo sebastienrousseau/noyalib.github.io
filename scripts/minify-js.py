@@ -11,7 +11,7 @@ deferring it lets a shell block paint as a plain `<pre>` and then become a
 terminal, which measured a layout shift of 0.064. So it sits on the critical
 path, and two thirds of what it costs there is prose.
 
-Conservative in the same way minify-css.py is. It removes comments, strips the
+Conservative by design. It removes comments, strips the
 whitespace at each end of a line, and drops blank lines. It does not rename
 anything, collapse statements onto one line, or remove a semicolon it thinks is
 redundant — the transformations that make a minifier impressive and sometimes
@@ -58,9 +58,9 @@ class Unsupported(Exception):
 def scan(src: str) -> str:
     """Walk the source once, dropping comments and copying everything else.
 
-    One pass, for the reason minify-css.py takes one: at any point the text is
-    inside a string, a template, a pattern, a comment, or none of those, and
-    only the last case may be rewritten. Deciding that in two passes means each
+    One pass, because at any point the text is inside a string, a template,
+    a pattern, a comment, or none of those, and only the last case may be
+    rewritten. Deciding that in two passes means each
     pass has to guess what the other did.
     """
     out: list[str] = []

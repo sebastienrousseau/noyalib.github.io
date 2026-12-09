@@ -18,8 +18,8 @@ permissions:
 
 jobs:
   actionlint:
-    uses: sebastienrousseau/noyalib/.github/workflows/shared-actionlint.yml@7529f1b3557ec62be0ae6c3a1cd968863a0fbe28
+    uses: sebastienrousseau/noyalib/.github/workflows/shared-actionlint.yml@dccbae30b622efb13c747150afa03222bbb72a44 # v0.0.65
   zizmor:
-    uses: sebastienrousseau/noyalib/.github/workflows/shared-zizmor.yml@7529f1b3557ec62be0ae6c3a1cd968863a0fbe28
+    uses: sebastienrousseau/noyalib/.github/workflows/shared-zizmor.yml@dccbae30b622efb13c747150afa03222bbb72a44 # v0.0.65
   single-publisher:
-    uses: sebastienrousseau/noyalib/.github/workflows/shared-single-publisher.yml@7529f1b3557ec62be0ae6c3a1cd968863a0fbe28
+    uses: sebastienrousseau/noyalib/.github/workflows/shared-single-publisher.yml@dccbae30b622efb13c747150afa03222bbb72a44 # v0.0.65

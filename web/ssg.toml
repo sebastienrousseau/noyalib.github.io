@@ -1,8 +1,8 @@
 # noyalib.com — Shokunin SSG configuration.
 #
 # Paths are relative to the directory ssg is invoked from, which is the
-# repository root (see `make web`). The output directory is the artefact
-# GitHub Pages publishes; the WebAssembly bundle and the theme assets are
+# repository root (see `make web`). The output directory is what the
+# Cloudflare Worker serves (wrangler.jsonc); the WebAssembly bundle and the theme assets are
 # copied in after the content build, because ssg does not copy its
 # template-directory assets into the output.
 
@@ -16,19 +16,21 @@ content_dir = "web/content"
 template_dir = "web/_layouts"
 output_dir = "web/public"
 
-# Agentic discovery. Emits /agents.txt, /.well-known/ai-plugin.json and
-# /.well-known/mcp.json. noyalib ships a real MCP server (noyalib-mcp),
-# so an assistant that finds the manifest can install and use it.
+# Agentic discovery. Emits /agents.txt and /.well-known/mcp.json.
+# noyalib ships a real MCP server (noyalib-mcp), so an assistant that finds
+# the manifest can install and use it. The ai-plugin manifest stays off: it
+# names an OpenAPI document that does not exist and a contact address on a
+# domain that receives no mail.
 [agents]
 agents_txt = true
-ai_plugin = true
+ai_plugin = false
 
 [agents.mcp]
 enabled = true
 
-# Security headers for platforms that read `_headers`. GitHub Pages ignores
-# the file; it is kept for frame-ancestors, which a <meta> CSP cannot
-# express, and so that moving behind Cloudflare or Netlify later does not
-# mean rediscovering this.
+# Security headers for platforms that read `_headers`. `make web` drops
+# the file: the Cloudflare zone is the one place that sets response
+# headers (frame-ancestors included), and the file's CSP contradicts the
+# page's own (WEBSITE-STANDARD.md section 2).
 [edge_headers]
 targets = ["netlify", "cloudflare"]

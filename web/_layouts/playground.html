@@ -10,38 +10,34 @@
   </div>
 </section>
 
-<!-- The playground is the published WebAssembly bundle, vendored under
-     /wasm/ and instantiated once on first use. Everything on this page works
-     without scripting except the conversion itself: the textarea, the
-     example and the explanation are ordinary HTML, and the output panel says
-     what it is waiting for. -->
+<!-- The playground runs an engine in the visitor's tab: an ES module at
+     `playground_engine`, a path relative to the site root, whose default
+     export initialises it and which exports parseJson(text) and
+     stringify(value). It is fetched once, on first use.
+     `playground_examples`, also relative to the site root, names a JSON file
+     of {"simple": "...", "complex": "..."} sources for the two example
+     buttons; the first fills the editor on load. Everything on this page
+     works without scripting except the conversion itself: the editor and the
+     explanation are ordinary HTML, and the output panel says what it is
+     waiting for. -->
 <section class="section" aria-labelledby="playground-heading">
-  <div class="container stack">
+  <div class="container stack" id="playground"
+       data-engine="{{site_path}}{{playground_engine}}"
+       data-examples="{{site_path}}{{playground_examples}}"
+       data-engine-name="{{playground_engine_name}}"
+       data-format="{{playground_format}}">
     <h2 id="playground-heading" class="visually-hidden">Playground</h2>
     <div class="play-toolbar" role="group" aria-label="Playground actions">
       <button class="btn btn-primary" id="playRun" type="button">Convert to JSON</button>
-      <button class="btn btn-secondary" id="playYaml" type="button">Back to YAML</button>
+      <button class="btn btn-secondary" id="playBack" type="button">Back to {{playground_format}}</button>
       <button class="btn btn-outline" id="playExample" type="button">Load the example</button>
       <button class="btn btn-outline" id="playExampleComplex" type="button">Load the complex example</button>
       <p class="play-status" id="playStatus" role="status" aria-live="polite">Engine loads on first use.</p>
     </div>
     <div class="play-grid">
       <div class="play-pane">
-        <label class="play-label" for="playInput">YAML</label>
-        <textarea class="play-input" id="playInput" spellcheck="false" autocapitalize="off" autocomplete="off" rows="22"># Paste YAML here, or load the example.
-service:
-  name: api
-  replicas: 3
-  ports: [8080, 8443]
-  env:
-    LOG_LEVEL: info
-    FEATURE_FLAGS: &amp;flags
-      beta: true
-      dark_mode: null
-  overrides:
-    &lt;&lt;: *flags
-    beta: false
-</textarea>
+        <label class="play-label" for="playInput">{{playground_format}}</label>
+        <textarea class="play-input" id="playInput" spellcheck="false" autocapitalize="off" autocomplete="off" rows="22" placeholder="Paste a document here, or load the example."></textarea>
       </div>
       <div class="play-pane">
         <p class="play-label" id="playOutputLabel">Result</p>

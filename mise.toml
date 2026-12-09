@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# The site builds with the latest ssg release (AGENTS.md 1.9); CI pins
+# the same version in deploy-cloudflare.yml and quality-gate.yml.
+[tools]
+"cargo:ssg" = "0.0.77"

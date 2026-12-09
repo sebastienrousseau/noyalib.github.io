@@ -4,7 +4,52 @@ All notable changes to noyalib.com.
 
 ## [Unreleased]
 
+### Changed
+
+- Hosted on Cloudflare Workers static assets (`wrangler.jsonc`,
+  `deploy-cloudflare.yml`): a preview Worker on workers.dev for feat/**
+  pushes and `noyalib` on noyalib.com from main. /404 answers 404, not
+  a soft 200, and ssg's `_headers` file is no longer published (the
+  zone sets the response headers).
+- GitHub Pages retired: pages.yml becomes quality-gate.yml (build and
+  every gate on pull requests, no deploy), and the CNAME file and the
+  .nojekyll marker are gone.
+- Built with ssg 0.0.77, pinned in `mise.toml` and installed in CI from
+  the release archive checked against its SHA-256.
+- The favicon and touch icon load from cloudcdn.pro.
+- `/security.txt` and `/.well-known/security.txt` carry RFC 9116 fields
+  (ssg wrote an empty file).
+- `make theme-sync` and a CI job tie `web/_layouts/` to the anonymous
+  "syntax" theme in ssg-themes.github.io; the layouts name no product,
+  and every brand string is front matter kept in `web/site-keys.toml`
+  (`scripts/site-keys.py` writes it into each page and `make web`
+  checks it).
+- WCAG 2.2 AAA colour on the palette the page actually renders: text
+  7:1 and borders 3:1 in light and dark, with the brand's indigo hue,
+  and a Display P3 block for the accent and focus colours. The unused
+  token sets (brand.css, the status colours) are gone, so the contrast
+  gate reads what is painted. The axe gate adds the AAA contrast rule.
+- A three-state colour control (system, light, dark), 44px targets
+  throughout, the masthead wraps at 200% text, and the search button
+  sits in the header rather than over it.
+- The playground's stylesheet folds into the one site stylesheet and
+  its examples load from `wasm/examples.json`; the engine still loads
+  only on the playground page, on first use.
+- Highlighted brackets lost 100px of stray padding they took from the
+  page's `.section` class.
+- The ai-plugin manifest is no longer published: it named an OpenAPI
+  document that does not exist and a contact address that receives no
+  mail.
+- `docs/WEBSITE-RUNBOOK.md` records the WEBSITE-STANDARD checks.
+- The site names noyalib 0.0.65: `VERSION`, the lossless-edit and
+  migration snippets, the `=0.0.65` shim pin and the playground example.
+  The playground bundle is noyalib-wasm 0.0.65 from npm, checked against
+  the registry's integrity hash and its SLSA provenance attestation.
+
 ### Dependencies
+
+- puppeteer-core 25.18.1 -> 25.19.0 (#73); CodeQL 4.39.5 (#70); the
+  shared noyalib workflows at the v0.0.65 release (#69, #71, #72).
 
 - Browser-check tooling for `make gates`: axe-core 4.14.0 -> 4.14.1
   (#66) and puppeteer-core 25.16.0 -> 25.18.1 (#65). Not shipped with

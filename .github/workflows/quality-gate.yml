@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# Builds noyalib.com and runs every gate in `make gates` against it, so a
+# page outside the readability band, a broken link, a missing sitemap
+# entry or a WCAG 2.2 AA failure fails the pull request before it can
+# reach main. The site is deployed by deploy-cloudflare.yml (Workers
+# static assets); this workflow publishes nothing.
+
+name: Quality gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and gate
+    runs-on: ubuntu-latest
+    env:
+      NOYALIB_REQUIRE_BROWSER: "1"
+      CHROME_PATH: /usr/bin/google-chrome
+      # The ssg release this site builds with: the latest (AGENTS.md
+      # 1.9), the same version mise.toml pins for local builds. The
+      # release archive is checked against its published SHA-256, so the
+      # job no longer compiles ssg with cargo; "Report a newer ssg" below
+      # warns on every main build once a newer release ships.
+      SSG_VERSION: "0.0.77"
+      # SHA-256 of ssg-v0.0.77-x86_64-unknown-linux-musl.tar.gz, as
+      # published with the release; the job stops if the download differs.
+      SSG_SHA256: "4e2633b0eb55bdfeac9f585e1b1f32a8f5d4b12fcf6eaaa36593982db5a55452"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install ssg ${{ env.SSG_VERSION }}
+        run: |
+          set -euo pipefail
+          archive="ssg-v${SSG_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSLo "$archive" "https://github.com/sebastienrousseau/static-site-generator/releases/download/v${SSG_VERSION}/${archive}"
+          echo "${SSG_SHA256}  ${archive}" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin" && tar -xzf "$archive" -C "$HOME/.local/bin" ssg
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          rm -f "$archive"
+      - name: Report a newer ssg
+        if: github.event_name != 'pull_request'
+        run: |
+          latest=$(curl -fsS --max-time 20 \
+            -A 'noyalib.com CI (https://github.com/sebastienrousseau/noyalib.github.io)' \
+            https://crates.io/api/v1/crates/ssg | jq -r '.crate.max_stable_version') || exit 0
+          if [ -n "$latest" ] && [ "$latest" != "$SSG_VERSION" ]; then
+            echo "::warning::ssg ${latest} is on crates.io; quality-gate.yml and deploy-cloudflare.yml build with ${SSG_VERSION}. Bump SSG_VERSION in both and in mise.toml."
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      # Exact versions from the committed package-lock.json, with npm
+      # lifecycle scripts off. It was `npm install --no-save
+      # puppeteer-core@23 axe-core@4`: unpinned, unlocked, scripts on, in
+      # the job that gates the deployed tree.
+      - name: Install the browser test tooling
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build the site
+        run: make web
+      - name: Run every gate
+        run: make gates
+      - name: Verify the agent discovery files are present
+        run: |
+          for f in .well-known/mcp.json .well-known/security.txt mcp.json agents.txt 404.html wasm/noyalib_wasm_bg.wasm; do
+            if [ -e "web/public/$f" ]; then echo "ok      $f"; else echo "::error::missing $f"; exit 1; fi
+          done
+
+  # The layouts come from the syntax theme in ssg-themes.github.io.
+  # Check the theme out at a pinned commit and fail when the committed
+  # web/_layouts/ differ from it, so a layout change made here without
+  # the theme change (or the reverse) is caught in review. Bump THEME_SHA
+  # in the same pull request that runs make theme-sync.
+  layouts-theme:
+    name: Layouts match the theme
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      THEME_SHA: "151186818595cca43f60d6bd9e06d67c7bb11dbe"
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the theme at its pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sebastienrousseau/ssg-themes.github.io
+          ref: ${{ env.THEME_SHA }}
+          path: .theme
+          persist-credentials: false
+
+      - name: Diff web/_layouts/ against the theme
+        run: |
+          make theme-sync THEME_DIR=.theme/themes/syntax
+          if ! git diff --exit-code -- web/_layouts || [ -n "$(git status --porcelain -- web/_layouts)" ]; then
+            echo "::error::web/_layouts/ differs from themes/syntax at ${THEME_SHA}. Change the theme in ssg-themes.github.io, run make theme-sync, and bump THEME_SHA."
+            exit 1
+          fi

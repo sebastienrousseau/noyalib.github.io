@@ -1,5 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
-// SPDX-License-Identifier: Apache-2.0 OR MIT
+// SPDX-License-Identifier: MIT
 
 // Replays shell sessions the way they actually happen: the command is typed a
 // character at a time, then its output arrives at once.
@@ -94,7 +93,9 @@
       '<span class="terminal-dot"></span>' +
       '<span class="terminal-dot"></span>' +
       '<span class="terminal-dot"></span>' +
-      '<span class="terminal-title">noyalib</span>';
+      '<span class="terminal-title"></span>';
+    // The window title is the site's short name, from <body data-terminal-title>.
+    bar.lastChild.textContent = document.body.getAttribute("data-terminal-title") || "";
 
     var screen = document.createElement("div");
     screen.className = "terminal-screen";
