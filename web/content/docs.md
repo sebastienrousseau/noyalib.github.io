@@ -56,7 +56,7 @@ foot_link_5_url: "https://www.bestpractices.dev/projects/13057"
 
 ```toml
 [dependencies]
-noyalib = "0.0.63"
+noyalib = "0.0.65"
 ```
 
 noyalib needs Rust 1.86 or newer and builds on every tier-1 platform. With
