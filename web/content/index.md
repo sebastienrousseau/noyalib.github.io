@@ -133,7 +133,7 @@ foot_link_5_url: "https://www.bestpractices.dev/projects/13057"
       </div>
       <div class="chapter-code">
 <pre tabindex="0" role="region" aria-label="Lossless edit example, scrollable"><code>let mut doc = parse_document(text)?;
-doc.set("version", "0.0.63")?;
+doc.set("version", "0.0.65")?;
 // Everything else: untouched.</code></pre>
       </div>
     </div>
@@ -239,7 +239,7 @@ doc.set("version", "0.0.63")?;
       </div>
       <div class="chapter-code">
 <pre tabindex="0" role="region" aria-label="Cargo.toml migration line, scrollable"><code>[dependencies]
-serde_yaml = { package = "noyalib-serde-yaml", version = "=0.0.63" }</code></pre>
+serde_yaml = { package = "noyalib-serde-yaml", version = "=0.0.65" }</code></pre>
       </div>
     </div>
   </div>

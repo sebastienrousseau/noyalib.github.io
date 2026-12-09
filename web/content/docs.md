@@ -89,8 +89,8 @@ docs.rs.
 use noyalib::cst::parse_document;
 
 let mut doc = parse_document("# release\nversion: 0.0.41\n")?;
-doc.set("version", "0.0.63")?;
-assert_eq!(doc.to_string(), "# release\nversion: 0.0.63\n");
+doc.set("version", "0.0.65")?;
+assert_eq!(doc.to_string(), "# release\nversion: 0.0.65\n");
 ```
 
 The lossless tree keeps comments, blank lines and indentation. It can rename

@@ -41,6 +41,10 @@ All notable changes to noyalib.com.
   document that does not exist and a contact address that receives no
   mail.
 - `docs/WEBSITE-RUNBOOK.md` records the WEBSITE-STANDARD checks.
+- The site names noyalib 0.0.65: `VERSION`, the lossless-edit and
+  migration snippets, the `=0.0.65` shim pin and the playground example.
+  The playground bundle is noyalib-wasm 0.0.65 from npm, checked against
+  the registry's integrity hash and its SLSA provenance attestation.
 
 ### Dependencies
 
