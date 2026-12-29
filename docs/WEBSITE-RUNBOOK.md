@@ -13,6 +13,9 @@ Retired paths: `/getting-started/` to `/docs/`; `/suite/`,
 API docs.
 
 ## 1. Hosting and deploy
+- [x] Workers named by product and type
+  (2026-12-29: `noyalib` is now `noyalib-site` and `noyalib-preview` is now
+  `noyalib-site-preview`; earlier entries use the old names.)
 - [x] wrangler config: preview and env.production, route noyalib.com/*
   (2026-12-08: `wrangler.jsonc`; `noyalib-preview` deployed from
   feat/v0.0.66, `curl -sI https://noyalib-preview.team-rousseau-account.workers.dev/` 200)
