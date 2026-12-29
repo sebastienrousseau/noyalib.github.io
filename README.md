@@ -69,8 +69,8 @@ VERSION               the noyalib release the site names
 When the crates release, bump `VERSION`, re-vendor `web/wasm/` from the
 matching npm package (see `web/wasm/README.md`), add a release note under
 `web/content/news/`, and merge. Every gate runs on the pull request; the
-merge deploys the `noyalib` Worker (`deploy-cloudflare.yml`), and feat/**
-pushes deploy a preview to noyalib-preview.team-rousseau-account.workers.dev.
+merge deploys the `noyalib-site` Worker (`deploy-cloudflare.yml`), and feat/**
+pushes deploy a preview to noyalib-site-preview.team-rousseau-account.workers.dev.
 
 ## Licence
 

@@ -6,6 +6,9 @@ All notable changes to noyalib.com.
 
 ### Changed
 
+- The Cloudflare Workers say what they are: `noyalib` is now `noyalib-site` and
+  `noyalib-preview` is now `noyalib-site-preview`. The route and the site are
+  unchanged.
 - Hosted on Cloudflare Workers static assets (`wrangler.jsonc`,
   `deploy-cloudflare.yml`): a preview Worker on workers.dev for feat/**
   pushes and `noyalib` on noyalib.com from main. /404 answers 404, not
